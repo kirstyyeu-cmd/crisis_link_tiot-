@@ -1,8 +1,7 @@
 'use client';
-import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import { Loader, AlertTriangle, MapPin, MessageSquare, ChevronDown, CheckCircle } from 'lucide-react';
+import { Loader, AlertTriangle, MapPin } from 'lucide-react';
 import { fetchInfrastructure, osmToGeoJSON, InfraType } from '@/lib/overpass';
 import type * as GeoJSON from 'geojson';
 
@@ -18,52 +17,7 @@ interface Props {
   }) => void;
 }
 
-function TextLocationFallback({ t }: { t: ReturnType<typeof useTranslations> }) {
-  const [expanded, setExpanded] = useState(false);
-  const [description, setDescription] = useState('');
-
-  return (
-    <div className="border-2 border-dashed border-slate-200 rounded-2xl overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 transition-colors"
-      >
-        <div className="flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-blue-900" />
-          <span className="text-blue-900 font-black uppercase text-xs tracking-widest">
-            {t('report.describeLocation')}
-          </span>
-        </div>
-        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
-      </button>
-
-      {expanded && (
-        <div className="px-4 pb-4 pt-2 bg-white space-y-2">
-          <p className="text-slate-500 text-xs font-medium leading-relaxed">
-            {t('report.describeLocationHint')}
-          </p>
-          <textarea
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-            placeholder={t('report.describeLocationPlaceholder')}
-            rows={3}
-            className="w-full p-3 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-900 text-slate-900 text-sm font-medium outline-none resize-none placeholder:text-slate-300 transition-all"
-          />
-          {description && (
-            <p className="text-green-600 text-xs font-bold flex items-center gap-1">
-              <CheckCircle className="w-3 h-3" />
-              {t('report.locationDescSaved')}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function InfrastructureMap({ lat, lng, selectedInfraType, onFeatureSelect }: Props) {
-  const t            = useTranslations();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map          = useRef<maplibregl.Map | null>(null);
   const [loading, setLoading] = useState(false);
@@ -130,10 +84,10 @@ export default function InfrastructureMap({ lat, lng, selectedInfraType, onFeatu
         if (!e.features?.length) return;
         const f = e.features[0];
         const props = f.properties || {};
-        
+
         const osmId = props.osm_id ?? '';
         const infraType = props.infra_type ?? '';
-        
+
         let readableName = '';
 
         if (props.name) {
@@ -149,19 +103,19 @@ export default function InfrastructureMap({ lat, lng, selectedInfraType, onFeatu
         } else if (props.waterway) {
           readableName = `${props.waterway} waterway`;
         } else {
-          readableName = `${infraType} Asset`;
+          readableName = `${infraType} asset`;
         }
 
         readableName = readableName.charAt(0).toUpperCase() + readableName.slice(1);
         setSelectedName(readableName);
 
-        onFeatureSelect({ 
-          osm_id: osmId, 
-          infra_type: infraType, 
+        onFeatureSelect({
+          osm_id: String(osmId),
+          infra_type: infraType,
           coordinates: [e.lngLat.lng, e.lngLat.lat],
-          readable_name: readableName
+          readable_name: readableName,
         });
-        
+
         if (osmId) highlightSelected(osmId);
       };
 
@@ -176,7 +130,7 @@ export default function InfrastructureMap({ lat, lng, selectedInfraType, onFeatu
       filterByInfraType(selectedInfraType);
 
     } catch {
-      setError(t('report.mapError'));
+      setError('Failed to load map infrastructure.');
     } finally {
       setLoading(false);
     }
@@ -225,7 +179,7 @@ export default function InfrastructureMap({ lat, lng, selectedInfraType, onFeatu
       {loading && (
         <div className="flex items-center gap-2 px-1">
           <Loader className="w-3 h-3 text-blue-900 animate-spin" />
-          <p className="text-slate-500 text-xs font-semibold">{t('report.loadingInfra')}</p>
+          <p className="text-slate-500 text-xs font-semibold">Loading infrastructure...</p>
         </div>
       )}
       {error && (
@@ -243,15 +197,16 @@ export default function InfrastructureMap({ lat, lng, selectedInfraType, onFeatu
 
       {selectedName && (
         <div className="mx-1 p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs font-bold text-blue-900">
-          Selected Target Place: <span className="underline">{selectedName}</span>
+          Selected place: <span className="underline">{selectedName}</span>
         </div>
       )}
 
       <div className="flex items-center gap-1.5 px-1">
         <MapPin className="w-3 h-3 text-slate-400" />
-        <p className="text-slate-400 text-xs font-medium">{t('report.mapTip')}</p>
+        <p className="text-slate-400 text-xs font-medium">
+          Tap any highlighted place to select it. This is optional.
+        </p>
       </div>
-      <TextLocationFallback t={t} />
     </div>
   );
 }

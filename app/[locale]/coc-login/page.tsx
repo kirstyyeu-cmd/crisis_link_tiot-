@@ -1,45 +1,85 @@
 "use client";
-import React, { useState } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Lock, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { AlertTriangle, Lock, LogIn, AlertCircle } from 'lucide-react';
+import { supabase } from '@/lib/supabaseClient';
+import PasswordInput from '@/components/Passwordinput';
 
-const AUTHORISED_USERS = [
-  { username: "undp.staff1", password: "COC@2026#One"   },
-  { username: "undp.staff2", password: "COC@2026#Two"   },
-  { username: "undp.staff3", password: "COC@2026#Three" },
-];
+const STAFF_ROLES = ['coordinator', 'admin'];
 
 export default function COCLoginPage() {
-  const t = useTranslations();
   const router = useRouter();
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPass, setShowPass] = useState(false);
-  const [error, setError]       = useState('');
-  const [loading, setLoading]   = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(true);
 
-  async function handleLogin(e: React.FormEvent) {
+  // Staff who are already signed in go straight to the Operations Center
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', session.user.id)
+          .single();
+        if (profile && STAFF_ROLES.includes(profile.role)) {
+          router.replace('/coc');
+          return;
+        }
+      }
+      if (!cancelled) setChecking(false);
+    })();
+    return () => { cancelled = true; };
+  }, [router]);
+
+  async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
-    if (!username || !password) {
-      setError(t('cocLogin.errorEmpty'));
+    if (!email.trim() || !password) {
+      setError('Please enter both email and password.');
       return;
     }
     setLoading(true);
-    await new Promise(r => setTimeout(r, 1000));
-    const user = AUTHORISED_USERS.find(
-      u => u.username === username && u.password === password
-    );
-    if (user) {
-      localStorage.setItem('coc_user', JSON.stringify({ username: user.username }));
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      // One message for every failure, so nobody can tell which accounts exist
+      const denied = 'Access denied. Invalid credentials or no staff access.';
+
+      if (signInError || !data.user) {
+        setError(denied);
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', data.user.id)
+        .single();
+
+      if (!profile || !STAFF_ROLES.includes(profile.role)) {
+        await supabase.auth.signOut();
+        setError(denied);
+        return;
+      }
+
       router.push('/coc');
-    } else {
-      setError(t('cocLogin.errorDenied'));
+    } catch {
+      setError('An error occurred. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
+
+  if (checking) return <main className="min-h-screen bg-blue-950" />;
 
   return (
     <main className="min-h-screen bg-blue-950 flex flex-col items-center justify-center p-4 font-sans">
@@ -49,10 +89,10 @@ export default function COCLoginPage() {
         <AlertTriangle className="w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5" />
         <div>
           <p className="text-orange-400 font-black text-xs uppercase tracking-wide">
-            {t('cocLogin.restrictedLabel')}
+            Restricted access portal
           </p>
           <p className="text-orange-200/70 text-xs font-medium mt-0.5 leading-relaxed">
-            {t('cocLogin.restrictedDesc')}
+            This system is strictly reserved for authorised personnel. Unauthorised access attempts are logged.
           </p>
         </div>
       </div>
@@ -62,86 +102,65 @@ export default function COCLoginPage() {
 
         {/* Header */}
         <div className="bg-blue-900 px-6 pt-8 pb-7 text-center relative">
-          <div className="absolute inset-0 opacity-10"
+          <div
+            className="absolute inset-0 opacity-10"
             style={{
               backgroundImage: `radial-gradient(circle, white 1px, transparent 1px)`,
               backgroundSize: '20px 20px',
             }}
           />
           <div className="relative z-10">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center font-black text-blue-900 text-xs leading-tight text-center shadow">
-                UN<br />DP
-              </div>
-              <div className="h-8 w-px bg-white/30" />
-              <div className="w-10 h-10 bg-orange-600 rounded-xl flex items-center justify-center">
-                <Lock className="w-5 h-5 text-white" />
+            <div className="flex items-center justify-center mb-4">
+              <div className="w-12 h-12 bg-orange-600 rounded-xl flex items-center justify-center">
+                <Lock className="w-6 h-6 text-white" />
               </div>
             </div>
-            <h1 className="text-white font-black text-xl uppercase tracking-tight">
-              {t('cocLogin.title')}
-            </h1>
-            <p className="text-blue-200 text-xs font-bold uppercase tracking-widest mt-1">
-              {t('cocLogin.subtitle')}
-            </p>
+            <h1 className="text-white font-black text-xl uppercase tracking-tight">Operations Center</h1>
+            <p className="text-blue-200 text-xs font-bold uppercase tracking-widest mt-1">Staff authentication</p>
           </div>
         </div>
 
-        {/* Orange gradient accent */}
         <div className="h-1.5 bg-gradient-to-r from-orange-600 via-orange-500 to-orange-600" />
 
         {/* Form */}
         <form onSubmit={handleLogin} className="px-8 py-8 space-y-5 bg-white">
 
-          {/* Username */}
           <div>
-            <label className="block text-blue-900 font-black uppercase text-[11px] mb-2 tracking-wider">
-              {t('cocLogin.usernameLabel')}
+            <label htmlFor="email" className="block text-blue-900 font-black uppercase text-[11px] mb-2 tracking-wider">
+              Email address
             </label>
             <input
-              type="text"
-              value={username}
-              onChange={e => { setUsername(e.target.value); setError(''); }}
-              placeholder={t('cocLogin.usernamePlaceholder')}
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setError(''); }}
+              placeholder="you@example.com"
               className="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-900 text-slate-900 placeholder:text-slate-300 outline-none font-semibold transition-all text-sm"
             />
           </div>
 
-          {/* Password */}
           <div>
-            <label className="block text-blue-900 font-black uppercase text-[11px] mb-2 tracking-wider">
-              {t('cocLogin.passwordLabel')}
+            <label htmlFor="password" className="block text-blue-900 font-black uppercase text-[11px] mb-2 tracking-wider">
+              Password
             </label>
-            <div className="relative">
-              <input
-                type={showPass ? 'text' : 'password'}
-                value={password}
-                onChange={e => { setPassword(e.target.value); setError(''); }}
-                placeholder={t('cocLogin.passwordPlaceholder')}
-                className="w-full p-3.5 pr-16 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-900 text-slate-900 placeholder:text-slate-300 outline-none font-semibold transition-all text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPass(!showPass)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                {showPass
-                  ? <EyeOff className="w-4 h-4" />
-                  : <Eye className="w-4 h-4" />
-                }
-              </button>
-            </div>
+            <PasswordInput
+              id="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setError(''); }}
+              placeholder="••••••••••••"
+              className="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-900 text-slate-900 placeholder:text-slate-300 outline-none font-semibold transition-all text-sm"
+            />
           </div>
 
-          {/* Error */}
           {error && (
-            <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl">
+            <div role="alert" className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl">
               <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
               <p className="text-red-600 text-xs font-semibold leading-relaxed">{error}</p>
             </div>
           )}
 
-          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
@@ -150,48 +169,41 @@ export default function COCLoginPage() {
             {loading ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                {t('cocLogin.verifying')}
+                Verifying identity...
               </>
             ) : (
               <>
                 <LogIn className="w-4 h-4" />
-                {t('cocLogin.accessPortal')}
+                Sign in to Operations Center
               </>
             )}
           </button>
 
-          {/* Divider */}
           <div className="relative flex items-center py-1">
             <div className="flex-grow border-t border-slate-100" />
             <span className="flex-shrink mx-4 text-slate-300 text-[10px] font-black uppercase tracking-widest">
-              {t('cocLogin.notStaff')}
+              Not operations staff?
             </span>
             <div className="flex-grow border-t border-slate-100" />
           </div>
 
-          {/* Community redirect */}
           <Link
             href="/com_login"
             className="block w-full py-3.5 border-2 border-blue-900 text-blue-900 hover:bg-blue-50 font-black uppercase text-xs rounded-xl transition-all text-center tracking-wide"
           >
-            {t('cocLogin.communityPortal')}
+            Switch to community portal
           </Link>
         </form>
 
-        {/* Footer */}
         <div className="bg-slate-50 px-8 py-4 border-t border-slate-100 text-center">
           <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">
-            {t('cocLogin.footer')}
+            Crisis Operations Center • Authorised personnel only
           </p>
         </div>
       </div>
 
-      {/* Back to landing */}
-      <Link
-        href="/"
-        className="mt-6 text-blue-300/60 hover:text-blue-200 text-xs font-medium transition-colors"
-      >
-        {t('cocLogin.backToLanding')}
+      <Link href="/" className="mt-6 text-blue-300/60 hover:text-blue-200 text-xs font-medium transition-colors">
+        ← Back to home page
       </Link>
     </main>
   );

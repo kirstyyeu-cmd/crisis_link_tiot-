@@ -9,8 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@marsidev/react-turnstile": "^1.6.3",
     "@supabase/supabase-js": "^2.112.4",
     "bcryptjs": "^3.0.3",
+    "idb-keyval": "^6.3.0",
     "jsonwebtoken": "^9.0.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.18.0",
