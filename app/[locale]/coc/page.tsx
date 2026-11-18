@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   LogOut, RefreshCw, MapPin, Phone, MessageCircle, X, Loader, Clock,
@@ -163,6 +164,7 @@ export default function OperationsCenter() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
   const [staffName, setStaffName] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [loadError, setLoadError] = useState('');
   const [filter, setFilter] = useState('all');
@@ -208,6 +210,7 @@ export default function OperationsCenter() {
       if (!cancelled) {
         applyReports(res);
         setStaffName(profile.full_name || session.user.email || 'Staff');
+        setIsAdmin(profile.role === 'admin');
         setReady(true);
       }
     })();
@@ -307,6 +310,14 @@ export default function OperationsCenter() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Link
+                href="/coc/organisations"
+                className="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white font-black uppercase text-[10px] rounded-lg"
+              >
+                Organisations
+              </Link>
+            )}
             <span className="hidden sm:flex items-center gap-1.5 text-blue-200 text-xs font-bold">
               <User className="w-4 h-4" /> {staffName}
             </span>
