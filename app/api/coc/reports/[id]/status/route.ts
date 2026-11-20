@@ -92,6 +92,23 @@ export async function POST(
       .eq('id', latest.id);
   }
 
+  // If an organisation is attached, keep its task in step with what staff just did
+  const { data: openTask } = await admin
+    .from('assignments')
+    .select('id')
+    .eq('report_id', id)
+    .in('status', ['invited', 'accepted'])
+    .maybeSingle();
+  if (openTask) {
+    const nowIso = new Date().toISOString();
+    if (next === 'resolved') {
+      await admin.from('assignments').update({ status: 'completed', completed_at: nowIso }).eq('id', openTask.id);
+    } else if (next === 'under_review') {
+      await admin.from('assignments').update({ status: 'cancelled', responded_at: nowIso }).eq('id', openTask.id);
+      await admin.from('reports').update({ assigned_org_id: null }).eq('id', id);
+    }
+  }
+
   const { error: auditError } = await admin.from('audit_log').insert({
     actor_id: user.id,
     action: 'report_status_changed',

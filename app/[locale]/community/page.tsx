@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   Home, PlusCircle, ClipboardList, Bell, RefreshCw, CheckCircle, WifiOff, LogOut,
   Route, Building2, Droplets, Zap, Landmark, MapPin, Camera, Search, Truck,
+  ArrowRight, Plus,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 
@@ -228,8 +229,7 @@ export default function CommunityHome() {
     : 'CM';
 
   const unreadCount = notices.filter((n) => !n.is_read).length;
-  const resolvedCount = reports.filter((r) => r.status === 'resolved').length;
-  const inProgressCount = reports.length - resolvedCount;
+  const stageCounts = [0, 1, 2, 3].map((i) => reports.filter((r) => stageOf(r.status) === i).length);
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
@@ -275,35 +275,54 @@ export default function CommunityHome() {
         {activeTab === 'home' && (
           <div className="p-4 space-y-6">
 
-            {/* Welcome */}
-            <section className="bg-blue-900 rounded-3xl p-5 shadow-lg">
-              <h2 className="text-white text-2xl font-black">
+            {/* Welcome (text only) */}
+            <section className="pt-2 space-y-1">
+              <h2 className="text-blue-900 text-3xl font-black tracking-tight">
                 {firstName ? `Good day, ${firstName}` : 'Good day'}
               </h2>
-              <p className="text-blue-200 text-sm mt-1">
+              <p className="text-slate-600 text-sm font-medium">
                 Report a crisis and follow it until it is resolved.
               </p>
-              <Link
-                href="/report"
-                className="mt-5 w-full bg-orange-600 hover:bg-orange-700 text-white font-black uppercase py-3.5 rounded-xl flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.98]"
-              >
-                <PlusCircle className="w-5 h-5" />
-                Create new report
-              </Link>
             </section>
 
-            {/* Stats */}
-            <section className="grid grid-cols-3 gap-3">
-              {[
-                { label: 'My reports',  value: reports.length,  color: 'text-blue-900' },
-                { label: 'In progress', value: inProgressCount, color: 'text-orange-600' },
-                { label: 'Resolved',    value: resolvedCount,   color: 'text-green-600' },
-              ].map((stat) => (
-                <div key={stat.label} className="bg-white rounded-2xl p-3 text-center border border-slate-100 shadow-sm">
-                  <p className={`text-3xl font-black ${stat.color}`}>{stat.value}</p>
-                  <p className="text-slate-500 text-[10px] font-bold uppercase mt-0.5">{stat.label}</p>
-                </div>
-              ))}
+            {/* Report button */}
+            <Link
+              href="/report"
+              className="group relative overflow-hidden flex items-center gap-4 p-4 rounded-2xl text-white bg-gradient-to-r from-orange-500 via-orange-600 to-red-600 shadow-lg shadow-orange-500/30 transition-all hover:shadow-xl hover:shadow-orange-500/40 active:scale-[0.98]"
+            >
+              <span className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-white/10" />
+              <span className="pointer-events-none absolute -bottom-14 right-16 w-28 h-28 rounded-full bg-white/5" />
+              <span className="relative w-12 h-12 flex-shrink-0 rounded-xl bg-white/20 ring-1 ring-white/30 flex items-center justify-center">
+                <Plus className="w-7 h-7" strokeWidth={3} />
+              </span>
+              <span className="relative flex-1 text-left">
+                <span className="block font-black uppercase tracking-wide text-base leading-tight">Report a crisis</span>
+                <span className="block text-orange-100 text-xs font-semibold mt-0.5">Photos, location and damage level</span>
+              </span>
+              <ArrowRight className="relative w-6 h-6 transition-transform group-hover:translate-x-1" />
+            </Link>
+
+            {/* My reports pipeline */}
+            <section className="space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-blue-900">
+                My reports · {reports.length}
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 bg-white border border-slate-200 divide-x divide-y sm:divide-y-0 divide-slate-200">
+                {[
+                  { n: '01', label: 'Submitted', note: 'Received', hot: true },
+                  { n: '02', label: 'Under review', note: 'Being checked', hot: true },
+                  { n: '03', label: 'Responded', note: 'Action taken', hot: false },
+                  { n: '04', label: 'Resolved', note: 'Closed', hot: false },
+                ].map((cell, i) => (
+                  <div key={cell.n} className={`p-4 ${cell.hot ? 'bg-orange-50' : ''}`}>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-blue-900">
+                      {cell.n} {cell.label}
+                    </p>
+                    <p className="text-4xl font-black text-slate-900 leading-tight my-1">{stageCounts[i]}</p>
+                    <p className="text-[11px] font-medium text-slate-500">{cell.note}</p>
+                  </div>
+                ))}
+              </div>
             </section>
 
             {/* Latest report */}

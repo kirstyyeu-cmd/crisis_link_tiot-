@@ -8,6 +8,10 @@ import PasswordInput from '@/components/Passwordinput';
 
 const STAFF_ROLES = ['coordinator', 'admin'];
 
+const inputClass =
+  'w-full p-3.5 bg-[#222222] border border-[#3a3a3a] rounded-xl text-slate-200 placeholder:text-neutral-600 outline-none font-semibold text-sm transition-all focus:border-sky-400';
+const labelClass = 'block text-neutral-500 font-bold text-sm mb-2';
+
 export default function COCLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -79,130 +83,124 @@ export default function COCLoginPage() {
     }
   }
 
-  if (checking) return <main className="min-h-screen bg-blue-950" />;
+  if (checking) return <main className="min-h-screen bg-[#0a0a0a]" />;
 
   return (
-    <main className="min-h-screen bg-blue-950 flex flex-col items-center justify-center p-4 font-sans">
+    <main className="min-h-screen bg-[#0a0a0a] flex flex-col items-center justify-center p-4 font-sans">
 
       {/* Restricted access notice */}
-      <div className="w-full max-w-sm mb-4 bg-orange-600/20 border border-orange-500/40 rounded-2xl px-5 py-3 flex items-start gap-3">
-        <AlertTriangle className="w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5" />
+      <div className="w-full max-w-sm mb-4 bg-[#222222] border border-[#3a3a3a] rounded-2xl px-5 py-3 flex items-start gap-3">
+        <AlertTriangle className="w-5 h-5 text-fuchsia-400 flex-shrink-0 mt-0.5" />
         <div>
-          <p className="text-orange-400 font-black text-xs uppercase tracking-wide">
+          <p className="text-fuchsia-400 font-black text-xs uppercase tracking-wide">
             Restricted access portal
           </p>
-          <p className="text-orange-200/70 text-xs font-medium mt-0.5 leading-relaxed">
+          <p className="text-neutral-500 text-xs font-medium mt-0.5 leading-relaxed">
             This system is strictly reserved for authorised personnel. Unauthorised access attempts are logged.
           </p>
         </div>
       </div>
 
-      {/* Login card */}
-      <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden">
+      {/* Card with gradient border */}
+      <div
+        className="w-full max-w-sm p-[2px] rounded-[26px]"
+        style={{ background: 'radial-gradient(circle at 100% 100%, #38bdf8 0%, #8b7cf6 22%, #d020e0 50%, #e01fe0 100%)' }}
+      >
+        <div className="bg-[#222222] rounded-[24px] overflow-hidden">
 
-        {/* Header */}
-        <div className="bg-blue-900 px-6 pt-8 pb-7 text-center relative">
-          <div
-            className="absolute inset-0 opacity-10"
-            style={{
-              backgroundImage: `radial-gradient(circle, white 1px, transparent 1px)`,
-              backgroundSize: '20px 20px',
-            }}
-          />
-          <div className="relative z-10">
+          {/* Header */}
+          <div className="px-6 pt-8 pb-6 text-center">
             <div className="flex items-center justify-center mb-4">
-              <div className="w-12 h-12 bg-orange-600 rounded-xl flex items-center justify-center">
+              <div
+                className="w-12 h-12 rounded-xl flex items-center justify-center"
+                style={{ background: 'linear-gradient(135deg, #d946ef, #38bdf8)' }}
+              >
                 <Lock className="w-6 h-6 text-white" />
               </div>
             </div>
-            <h1 className="text-white font-black text-xl uppercase tracking-tight">Operations Center</h1>
-            <p className="text-blue-200 text-xs font-bold uppercase tracking-widest mt-1">Staff authentication</p>
-          </div>
-        </div>
-
-        <div className="h-1.5 bg-gradient-to-r from-orange-600 via-orange-500 to-orange-600" />
-
-        {/* Form */}
-        <form onSubmit={handleLogin} className="px-8 py-8 space-y-5 bg-white">
-
-          <div>
-            <label htmlFor="email" className="block text-blue-900 font-black uppercase text-[11px] mb-2 tracking-wider">
-              Email address
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => { setEmail(e.target.value); setError(''); }}
-              placeholder="you@example.com"
-              className="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-900 text-slate-900 placeholder:text-slate-300 outline-none font-semibold transition-all text-sm"
-            />
+            <h1 className="text-slate-100 font-black text-xl uppercase tracking-tight">Operations Center</h1>
+            <p className="text-neutral-500 text-xs font-bold uppercase tracking-widest mt-1">Staff authentication</p>
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-blue-900 font-black uppercase text-[11px] mb-2 tracking-wider">
-              Password
-            </label>
-            <PasswordInput
-              id="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); setError(''); }}
-              placeholder="••••••••••••"
-              className="w-full p-3.5 bg-slate-50 border-2 border-slate-200 rounded-xl focus:border-blue-900 text-slate-900 placeholder:text-slate-300 outline-none font-semibold transition-all text-sm"
-            />
-          </div>
+          {/* Form */}
+          <form onSubmit={handleLogin} className="px-8 pb-8 space-y-5">
 
-          {error && (
-            <div role="alert" className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-xl">
-              <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-red-600 text-xs font-semibold leading-relaxed">{error}</p>
+            <div>
+              <label htmlFor="email" className={labelClass}>Email address</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                placeholder="you@example.com"
+                className={inputClass}
+              />
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-4 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-black uppercase text-sm rounded-xl shadow-lg transition-all active:scale-[0.98] tracking-wide flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Verifying identity...
-              </>
-            ) : (
-              <>
-                <LogIn className="w-4 h-4" />
-                Sign in to Operations Center
-              </>
+            <div>
+              <label htmlFor="password" className={labelClass}>Password</label>
+              <PasswordInput
+                id="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                placeholder="••••••••••••"
+                className={inputClass}
+              />
+            </div>
+
+            {error && (
+              <div role="alert" className="flex items-start gap-2 p-3 bg-red-950/40 border border-red-900 rounded-xl">
+                <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                <p className="text-red-300 text-xs font-semibold leading-relaxed">{error}</p>
+              </div>
             )}
-          </button>
 
-          <div className="relative flex items-center py-1">
-            <div className="flex-grow border-t border-slate-100" />
-            <span className="flex-shrink mx-4 text-slate-300 text-[10px] font-black uppercase tracking-widest">
-              Not operations staff?
-            </span>
-            <div className="flex-grow border-t border-slate-100" />
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-4 disabled:opacity-60 text-white font-black uppercase text-sm rounded-xl shadow-lg transition-all active:scale-[0.98] tracking-wide flex items-center justify-center gap-2 hover:brightness-110"
+              style={{ background: 'linear-gradient(90deg, #c026d3, #38bdf8)' }}
+            >
+              {loading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Verifying identity...
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  Sign in to Operations Center
+                </>
+              )}
+            </button>
+
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-[#3a3a3a]" />
+              <span className="flex-shrink mx-4 text-neutral-600 text-[10px] font-black uppercase tracking-widest">
+                Not operations staff?
+              </span>
+              <div className="flex-grow border-t border-[#3a3a3a]" />
+            </div>
+
+            <Link
+              href="/com_login"
+              className="block w-full py-3.5 border border-[#3a3a3a] text-neutral-400 hover:text-white hover:border-sky-400 font-black uppercase text-xs rounded-xl transition-all text-center tracking-wide"
+            >
+              Switch to community portal
+            </Link>
+          </form>
+
+          <div className="px-8 py-4 border-t border-[#3a3a3a] text-center">
+            <p className="text-neutral-600 text-[10px] font-bold uppercase tracking-widest">
+              Crisis Operations Center • Authorised personnel only
+            </p>
           </div>
-
-          <Link
-            href="/com_login"
-            className="block w-full py-3.5 border-2 border-blue-900 text-blue-900 hover:bg-blue-50 font-black uppercase text-xs rounded-xl transition-all text-center tracking-wide"
-          >
-            Switch to community portal
-          </Link>
-        </form>
-
-        <div className="bg-slate-50 px-8 py-4 border-t border-slate-100 text-center">
-          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">
-            Crisis Operations Center • Authorised personnel only
-          </p>
         </div>
       </div>
 
-      <Link href="/" className="mt-6 text-blue-300/60 hover:text-blue-200 text-xs font-medium transition-colors">
+      <Link href="/" className="mt-6 text-neutral-500 hover:text-neutral-300 text-xs font-medium transition-colors">
         ← Back to home page
       </Link>
     </main>
