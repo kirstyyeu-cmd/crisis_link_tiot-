@@ -50,34 +50,65 @@ export interface OSMFeatureCollection {
   features: OSMGeoJSONFeature[];
 }
 
+// The free Overpass servers are shared by everyone, so the first one can be busy.
+// If it fails we try the second. The mirror list may change over time.
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+const RADIUS_METERS = 500;
+const TIMEOUT_MS = 20000;
+
+// Remembers recent areas, so going back to a place does not download it again
+const cache = new Map<string, OverpassResponse>();
+
 export async function fetchInfrastructure(lat: number, lng: number): Promise<OverpassResponse> {
+  const key = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+
   const query = `
-    [out:json];
+    [out:json][timeout:25];
     (
-      way["building"](around:500, ${lat}, ${lng});
-      relation["building"](around:500, ${lat}, ${lng});
-      way["highway"](around:500, ${lat}, ${lng});
-      way["bridge"="yes"](around:500, ${lat}, ${lng});
-      way["man_made"="bridge"](around:500, ${lat}, ${lng});
-      way["waterway"](around:500, ${lat}, ${lng});
-      way["natural"="water"](around:500, ${lat}, ${lng});
-      way["power"](around:500, ${lat}, ${lng});
-      node["power"](around:500, ${lat}, ${lng});
+      way["building"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      relation["building"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      way["highway"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      way["bridge"="yes"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      way["man_made"="bridge"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      way["waterway"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      way["natural"="water"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      way["power"](around:${RADIUS_METERS}, ${lat}, ${lng});
+      node["power"](around:${RADIUS_METERS}, ${lat}, ${lng});
     );
-    out geom;
+    out geom qt;
   `;
 
-  const response = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-
-  if (!response.ok) throw new Error('Overpass API request failed');
-
-  return response.json();
+  let lastError: unknown = new Error('Overpass API request failed');
+  for (const url of ENDPOINTS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Overpass API request failed');
+      const data = (await response.json()) as OverpassResponse;
+      cache.set(key, data);
+      if (cache.size > 30) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+      }
+      return data;
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError;
 }
 
 export function osmToGeoJSON(osmData: OverpassResponse): OSMFeatureCollection {

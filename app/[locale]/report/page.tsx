@@ -97,7 +97,7 @@ async function sendReport(
     if (res.ok && json.reference_no) return { ok: true, ref: json.reference_no };
     return {
       ok: false,
-      message: json.error ?? 'Could not send your report.',
+      message: json.error ?? `Could not send your report (error ${res.status}).`,
       retry: res.status >= 500,
     };
   } catch {
@@ -282,6 +282,8 @@ export default function ReportPage() {
 
   // Location
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsPoint, setGpsPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationSource, setLocationSource] = useState<'gps' | 'map'>('gps');
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [locationDescription, setLocationDescription] = useState('');
   const [assetName, setAssetName] = useState('');
@@ -323,7 +325,12 @@ export default function ReportPage() {
     setGpsStatus('loading');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        const point = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setGpsPoint(point);
+        setCoords(point);
+        setLocationSource('gps');
+        setAssetName('');
+        setOsmId('');
         setGpsStatus('ok');
       },
       () => setGpsStatus('error'),
@@ -437,7 +444,7 @@ export default function ReportPage() {
     if (!/^\+?[0-9\s-]{7,15}$/.test(phone.trim())) return 'Please enter a valid phone number.';
     if (address.trim().length < 3) return 'Please enter your address.';
     if (!coords && locationDescription.trim().length < 5) {
-      return 'Please allow your location, or describe where the incident is in words.';
+      return 'Please allow your location, search and tap the map, or describe where the incident is in words.';
     }
     if (photos.length === 0) return 'Please add at least one photo.';
     if (photos.reduce((sum, p) => sum + p.file.size, 0) > MAX_TOTAL_PHOTO_BYTES) {
@@ -518,6 +525,8 @@ export default function ReportPage() {
   function resetForm() {
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhotos([]);
+    setCoords(null);
+    setLocationSource('gps');
     setInfra('road');
     setDamage('');
     setDescription('');
@@ -615,7 +624,7 @@ export default function ReportPage() {
                 {coords ? (
                   <>
                     <p className="text-green-600 text-xs font-black flex items-center gap-1">
-                      <CheckCircle className="w-3 h-3" /> Location captured
+                      <CheckCircle className="w-3 h-3" /> {locationSource === 'gps' ? 'Location captured (GPS)' : 'Location set on the map'}
                     </p>
                     <p className="text-slate-700 font-mono text-sm mt-0.5">
                       {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
@@ -626,7 +635,7 @@ export default function ReportPage() {
                     {gpsStatus === 'loading'
                       ? 'Searching for your location...'
                       : gpsStatus === 'error'
-                      ? 'Location not available. Describe it below.'
+                      ? 'GPS not available. Search or tap the map, or describe it below.'
                       : 'Location not captured yet.'}
                   </p>
                 )}
@@ -661,16 +670,29 @@ export default function ReportPage() {
               </p>
             </div>
 
-            {online && coords && (
+            {online ? (
               <InfrastructureMap
-                lat={coords.lat}
-                lng={coords.lng}
+                gps={gpsPoint}
+                selected={coords}
                 selectedInfraType={(selectedInfra?.mapType ?? 'Road') as InfraType}
+                onLocationChange={(point) => {
+                  setCoords(point);
+                  setLocationSource('map');
+                }}
                 onFeatureSelect={(feature) => {
-                  setAssetName(feature.readable_name ?? '');
-                  setOsmId(feature.osm_id ?? '');
+                  setAssetName(feature?.readable_name ?? '');
+                  setOsmId(feature?.osm_id ?? '');
+                  if (feature) {
+                    // Tapping a road, building or site also picks the matching type
+                    const match = infraTypes.find((i) => i.mapType === feature.infra_type);
+                    if (match) setInfra(match.value);
+                  }
                 }}
               />
+            ) : (
+              <p className="text-slate-500 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl p-3">
+                The map needs an internet connection. You can still use GPS or describe the location in words.
+              </p>
             )}
           </section>
 
