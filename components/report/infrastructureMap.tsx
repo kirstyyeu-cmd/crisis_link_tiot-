@@ -155,6 +155,7 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
               }`,
             ],
             tileSize: 256,
+            maxzoom: 18, // CARTO has no tiles beyond zoom 18, so the map stretches the last ones
             attribution: '© OpenStreetMap contributors © CARTO',
           },
         },
@@ -162,6 +163,7 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
       },
       center: start ? [start.lng, start.lat] : ZIMBABWE,
       zoom: start ? 16 : 5.5,
+      maxZoom: 20,
       cooperativeGestures: true, // on phones, two fingers move the map so the page can still scroll
     });
     map.current = m;
