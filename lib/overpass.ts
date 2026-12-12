@@ -56,7 +56,7 @@ const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
-const RADIUS_METERS = 500;
+const RADIUS_METERS = 300; // smaller area = much less data in a busy town centre
 const TIMEOUT_MS = 20000;
 
 // Remembers recent areas, so going back to a place does not download it again

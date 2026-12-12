@@ -284,6 +284,7 @@ export default function ReportPage() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsPoint, setGpsPoint] = useState<{ lat: number; lng: number } | null>(null);
   const [locationSource, setLocationSource] = useState<'gps' | 'map'>('gps');
+  const [addressGuess, setAddressGuess] = useState('');
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
   const [locationDescription, setLocationDescription] = useState('');
   const [assetName, setAssetName] = useState('');
@@ -472,7 +473,7 @@ export default function ReportPage() {
       infrastructure_type: infra,
       damage_level: damage,
       description: description.trim(),
-      location_description: locationDescription.trim(),
+      location_description: locationDescription.trim() || (addressGuess ? `Near ${addressGuess}` : ''),
       asset_name: assetName,
       osm_id: osmId,
     };
@@ -527,6 +528,7 @@ export default function ReportPage() {
     setPhotos([]);
     setCoords(null);
     setLocationSource('gps');
+    setAddressGuess('');
     setInfra('road');
     setDamage('');
     setDescription('');
@@ -675,6 +677,7 @@ export default function ReportPage() {
                 gps={gpsPoint}
                 selected={coords}
                 selectedInfraType={(selectedInfra?.mapType ?? 'Road') as InfraType}
+                onAddressFound={setAddressGuess}
                 onLocationChange={(point) => {
                   setCoords(point);
                   setLocationSource('map');

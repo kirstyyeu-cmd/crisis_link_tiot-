@@ -454,10 +454,16 @@ export default function OperationsCenter() {
           </div>
           <div className="flex items-center gap-2">
             {isAdmin && (
-              <Link href="/coc/organisations"
-                className="px-3 py-2 bg-orange-700 hover:bg-orange-800 text-white font-black uppercase text-[10px]">
-                Organisations
-              </Link>
+              <>
+                <Link href="/community"
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-black uppercase text-[10px]">
+                  Community
+                </Link>
+                <Link href="/coc/organisations"
+                  className="px-3 py-2 bg-orange-700 hover:bg-orange-800 text-white font-black uppercase text-[10px]">
+                  Organisations
+                </Link>
+              </>
             )}
             <span className="hidden sm:flex items-center gap-1.5 text-blue-200 text-xs font-bold">
               <User className="w-4 h-4" /> {staffName}

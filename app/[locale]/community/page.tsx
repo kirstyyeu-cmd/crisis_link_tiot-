@@ -85,14 +85,19 @@ function subscribeOnline(callback: () => void) {
 
 // Security rules in the database make sure this only returns the signed-in user's own data
 async function fetchAll(): Promise<Loaded> {
+  // Staff can read every report, so always ask only for this person's own
+  const { data: { session } } = await supabase.auth.getSession();
+  const uid = session?.user.id ?? '';
   const [r, n] = await Promise.all([
     supabase
       .from('reports')
       .select('id, reference_no, infrastructure_type, damage_level, status, submitted_at')
+      .eq('reporter_id', uid)
       .order('submitted_at', { ascending: false }),
     supabase
       .from('notifications')
       .select('id, title, message, status, is_read, created_at')
+      .eq('user_id', uid)
       .order('created_at', { ascending: false })
       .limit(30),
   ]);
@@ -156,11 +161,15 @@ function ReportCard({ report }: { report: Report }) {
   );
 }
 
+// Admins may also use the community pages, to see what reporters see
+const COMMUNITY_ROLES = ['reporter', 'admin'];
+
 export default function CommunityHome() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('home');
   const [ready, setReady] = useState(false);
   const [fullName, setFullName] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [loadError, setLoadError] = useState('');
@@ -186,7 +195,7 @@ export default function CommunityHome() {
         .select('role, full_name')
         .eq('id', session.user.id)
         .single();
-      if (profile?.role !== 'reporter') {
+      if (!profile || !COMMUNITY_ROLES.includes(profile.role)) {
         await supabase.auth.signOut();
         router.replace('/com_login');
         return;
@@ -195,6 +204,7 @@ export default function CommunityHome() {
       if (!cancelled) {
         applyData(res);
         setFullName(profile.full_name ?? '');
+        setIsAdmin(profile.role === 'admin');
         setReady(true);
       }
     })();
@@ -246,6 +256,14 @@ export default function CommunityHome() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {isAdmin && (
+              <Link
+                href="/coc"
+                className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-black uppercase text-[10px] rounded-lg"
+              >
+                Operations
+              </Link>
+            )}
             <div className="w-9 h-9 bg-orange-600 rounded-full flex items-center justify-center text-white font-black text-xs">
               {initials}
             </div>

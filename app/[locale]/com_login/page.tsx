@@ -6,6 +6,9 @@ import { MapPin } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import PasswordInput from '@/components/Passwordinput';
 
+// Admins may also use the community pages, to see what reporters see
+const COMMUNITY_ROLES = ['reporter', 'admin'];
+
 export default function CommunityLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -25,7 +28,7 @@ export default function CommunityLoginPage() {
           .select('role')
           .eq('id', session.user.id)
           .single();
-        if (profile?.role === 'reporter') {
+        if (profile && COMMUNITY_ROLES.includes(profile.role)) {
           router.replace('/community');
           return;
         }
@@ -59,7 +62,7 @@ export default function CommunityLoginPage() {
         .select('role')
         .eq('id', data.user.id)
         .single();
-      if (profile?.role !== 'reporter') {
+      if (!profile || !COMMUNITY_ROLES.includes(profile.role)) {
         await supabase.auth.signOut();
         setError('This portal is for community members. Please use the login for your account type.');
         return;
@@ -84,9 +87,9 @@ export default function CommunityLoginPage() {
           <div className="mb-4 w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
             <MapPin className="w-6 h-6 text-white" />
           </div>
-          <h1 className="text-lg font-black uppercase tracking-wider">Crisis Link</h1>
+          <h1 className="text-lg font-black uppercase tracking-wider">Community Portal</h1>
           <p className="text-blue-300 text-xs font-bold uppercase tracking-widest mt-1">
-            Login
+            Crisis Impact Login
           </p>
         </div>
 

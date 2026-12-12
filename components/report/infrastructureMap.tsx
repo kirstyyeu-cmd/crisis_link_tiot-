@@ -15,11 +15,12 @@ interface Props {
   selectedInfraType: InfraType;    // the damage type chosen on the form, shown stronger on the map
   onLocationChange: (p: LatLng) => void;
   onFeatureSelect: (f: PickedFeature | null) => void;
+  onAddressFound?: (address: string) => void;   // the address nearest to the chosen spot
 }
 
 const ZIMBABWE: [number, number] = [29.9, -19.0];
 const LOAD_MIN_ZOOM = 15;     // buildings and roads are only loaded when zoomed in this far
-const RELOAD_METERS = 250;    // load again once the map has moved this far
+const RELOAD_METERS = 150;    // load again once the map has moved this far
 
 function distanceMeters(a: LatLng, b: LatLng): number {
   const R = 6371000;
@@ -46,7 +47,7 @@ function readableName(props: Record<string, unknown>): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-export default function InfrastructureMap({ gps, selected, selectedInfraType, onLocationChange, onFeatureSelect }: Props) {
+export default function InfrastructureMap({ gps, selected, selectedInfraType, onLocationChange, onFeatureSelect, onAddressFound }: Props) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
@@ -60,18 +61,22 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
   const selectedRef = useRef(selected);
   const onLocationRef = useRef(onLocationChange);
   const onFeatureRef = useRef(onFeatureSelect);
+  const onAddressRef = useRef(onAddressFound);
   useEffect(() => {
     typeRef.current = selectedInfraType;
     gpsRef.current = gps;
     selectedRef.current = selected;
     onLocationRef.current = onLocationChange;
     onFeatureRef.current = onFeatureSelect;
+    onAddressRef.current = onAddressFound;
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [zoomedOut, setZoomedOut] = useState(true);
   const [selectedName, setSelectedName] = useState('');
+  const [address, setAddress] = useState('');
+  const [addressLoading, setAddressLoading] = useState(false);
 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -90,7 +95,7 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
       source.setData(osmToGeoJSON(osmData) as unknown as GeoJSON.FeatureCollection);
       lastLoad.current = center;
     } catch {
-      setError('Could not load buildings and roads here. You can still tap the map to place the pin.');
+      setError('Building outlines are not available right now. You can still tap the map to place the pin, and the address will still be found.');
     } finally {
       setLoading(false);
     }
@@ -276,6 +281,38 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
     if (!fromHere) m.flyTo({ center: [selected.lng, selected.lat], zoom: Math.max(m.getZoom(), 16) });
   }, [selected]);
 
+  // ---- Find the address of the chosen spot, a moment after it stops changing
+  const pinLat = selected?.lat;
+  const pinLng = selected?.lng;
+  useEffect(() => {
+    if (pinLat === undefined || pinLng === undefined) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setAddressLoading(true);
+      let found = '';
+      try {
+        const res = await fetch(`/api/geocode?lat=${pinLat}&lng=${pinLng}`);
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && typeof json.address === 'string') found = json.address;
+      } catch {
+        /* no address, the pin position is still used */
+      }
+      if (cancelled) return;
+      setAddress(found);
+      setAddressLoading(false);
+      onAddressRef.current?.(found);
+    }, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [pinLat, pinLng]);
+
+  function retryLoad() {
+    lastLoad.current = null;
+    scheduleLoad();
+  }
+
   // ---- The damage type chosen on the form is shown stronger on the map
   useEffect(() => {
     const m = map.current;
@@ -408,9 +445,26 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 px-1">
-          <AlertTriangle className="w-3 h-3 text-orange-600" />
-          <p className="text-orange-600 text-xs font-semibold">{error}</p>
+        <div className="flex items-start gap-2 px-1">
+          <AlertTriangle className="w-3 h-3 text-orange-600 flex-shrink-0 mt-0.5" />
+          <p className="text-orange-600 text-xs font-semibold">
+            {error}{' '}
+            <button type="button" onClick={retryLoad} className="underline font-black">Try again</button>
+          </p>
+        </div>
+      )}
+
+      {selected && (
+        <div className="mx-1 p-3 bg-slate-50 border border-slate-200 rounded-xl flex gap-2">
+          <MapPin className="w-4 h-4 text-orange-600 flex-shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Location</p>
+            <p className="text-xs font-bold text-slate-800">
+              {addressLoading
+                ? 'Finding the address...'
+                : address || 'No address found here. The pin position will still be sent.'}
+            </p>
+          </div>
         </div>
       )}
 
