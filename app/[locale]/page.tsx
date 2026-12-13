@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PlusCircle, Map } from 'lucide-react';
+import AboutSlides from '@/components/AboutSlides';
 
 export default function LandingPage() {
   return (
@@ -38,16 +39,20 @@ export default function LandingPage() {
         {/* Login links */}
         <div className="mt-6 flex flex-col gap-2">
           <Link href="/com_login" className="text-blue-300 hover:text-white text-sm font-medium underline underline-offset-4 transition-colors">
-            Community Access
+            Community access and field reporter login
           </Link>
           <Link href="/org-register" className="text-blue-300 hover:text-white text-sm font-medium underline underline-offset-4 transition-colors">
-            Response Organisations
+            For response organisations
           </Link>
         </div>
 
+        {/* About the app */}
+        <div className="w-full mt-8">
+          <AboutSlides />
+        </div>
+
         {/* Footer */}
-        <p className="text-slate-400 text-xl mt-10">Connecting communities to rapid response; Report It; Route It; Resolve It</p>
-        
+        <p className="text-slate-400 text-xs mt-10">Connecting communities to rapid response</p>
       </div>
     </main>
   );
