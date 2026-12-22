@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Crisis Impact Reporter",
-  description: "UNDP Community Crisis Reporting Tool",
+  description:  "Community Crisis Reporting Tool",
 };
 
 export default function RootLayout({

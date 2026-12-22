@@ -75,6 +75,7 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
   const [error, setError] = useState('');
   const [zoomedOut, setZoomedOut] = useState(true);
   const [selectedName, setSelectedName] = useState('');
+  const [satellite, setSatellite] = useState(false);
   const [address, setAddress] = useState('');
   const [addressLoading, setAddressLoading] = useState(false);
 
@@ -151,6 +152,20 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
       style: {
         version: 8,
         sources: {
+          // Satellite photos and place names for the Satellite view (Esri). Check Esri's terms before launch.
+          satellite: {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            maxzoom: 18,
+            attribution: 'Imagery © Esri and its data providers',
+          },
+          'satellite-labels': {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            maxzoom: 18,
+          },
           osm: {
             type: 'raster',
             // CARTO's map tiles need a free key. Without one every tile says "API KEY REQUIRED".
@@ -164,7 +179,11 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
             attribution: '© OpenStreetMap contributors © CARTO',
           },
         },
-        layers: [{ id: 'osm-tiles', type: 'raster', source: 'osm' }],
+        layers: [
+          { id: 'osm-tiles', type: 'raster', source: 'osm' },
+          { id: 'satellite-tiles', type: 'raster', source: 'satellite', layout: { visibility: 'none' } },
+          { id: 'satellite-labels', type: 'raster', source: 'satellite-labels', layout: { visibility: 'none' } },
+        ],
       },
       center: start ? [start.lng, start.lat] : ZIMBABWE,
       zoom: start ? 16 : 5.5,
@@ -308,6 +327,20 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
     };
   }, [pinLat, pinLng]);
 
+  // Switch between the street map and the satellite photos
+  function chooseView(useSatellite: boolean) {
+    setSatellite(useSatellite);
+    const m = map.current;
+    if (!m) return;
+    try {
+      m.setLayoutProperty('osm-tiles', 'visibility', useSatellite ? 'none' : 'visible');
+      m.setLayoutProperty('satellite-tiles', 'visibility', useSatellite ? 'visible' : 'none');
+      m.setLayoutProperty('satellite-labels', 'visibility', useSatellite ? 'visible' : 'none');
+    } catch {
+      /* the map is still starting; the choice is applied on the next tap */
+    }
+  }
+
   function retryLoad() {
     lastLoad.current = null;
     scheduleLoad();
@@ -429,8 +462,26 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
           className="w-full rounded-2xl border-2 border-slate-200 overflow-hidden"
           style={{ height: '380px' }}
         />
+        <div className="absolute top-3 left-3 flex rounded-lg overflow-hidden shadow border border-slate-200 bg-white text-[11px] font-black uppercase">
+          <button
+            type="button"
+            onClick={() => chooseView(false)}
+            aria-pressed={!satellite}
+            className={`px-3 py-2 transition-colors ${!satellite ? 'bg-blue-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+          >
+            Map
+          </button>
+          <button
+            type="button"
+            onClick={() => chooseView(true)}
+            aria-pressed={satellite}
+            className={`px-3 py-2 transition-colors ${satellite ? 'bg-blue-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+          >
+            Satellite
+          </button>
+        </div>
         {loading && (
-          <div className="absolute top-3 left-3 bg-white/90 rounded-lg px-3 py-1.5 flex items-center gap-2 shadow">
+          <div className="absolute top-14 left-3 bg-white/90 rounded-lg px-3 py-1.5 flex items-center gap-2 shadow">
             <Loader className="w-3 h-3 text-blue-900 animate-spin" />
             <span className="text-slate-600 text-xs font-semibold">Loading buildings and roads...</span>
           </div>
@@ -443,6 +494,12 @@ export default function InfrastructureMap({ gps, selected, selectedInfraType, on
           </div>
         )}
       </div>
+
+      {satellite && (
+        <p className="text-[10px] text-slate-400 font-medium px-1">
+          Satellite imagery © Esri and its data providers. Satellite view uses more mobile data.
+        </p>
+      )}
 
       {error && (
         <div className="flex items-start gap-2 px-1">

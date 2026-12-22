@@ -16,7 +16,7 @@ export default function LoginPage() {
             </svg>
           </div>
           <h1 className="text-white text-2xl font-black uppercase tracking-tight">Crisis Reporting Tool</h1>
-          <p className="text-blue-200 text-[10px] font-bold uppercase tracking-[0.2em] mt-1">UNDP Partner Portal</p>
+          <p className="text-blue-200 text-[10px] font-bold uppercase tracking-[0.2em] mt-1"> Partner Portal</p>
         </div>
 
         {/* Form Body - Deep orange accent and high-contrast inputs */}
